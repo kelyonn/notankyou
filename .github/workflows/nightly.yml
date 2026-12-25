@@ -1,0 +1,131 @@
+name: Tonight's battle
+
+on:
+  schedule:
+    - cron: '7 15 * * *'    # 8:37 PM in India. GitHub is often late, so the page says "around 9 PM".
+    - cron: '37 17 * * *'   # a second try, in case GitHub skipped the first. It stops if tonight is already fought.
+  workflow_dispatch:
+    inputs:
+      again:
+        description: Fight tonight again, even if it is already done
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: arena
+  cancel-in-progress: false
+
+env:
+  AGAIN: ${{ inputs.again && 'yes' || '' }}
+
+jobs:
+  # Reads who entered. Can see issues, can change nothing, runs nobody's code.
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      go: ${{ steps.read.outputs.go }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: read
+        run: node nightly/collect.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - if: steps.read.outputs.go == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: entries
+          path: in
+          retention-days: 3
+
+  # Runs code from strangers, sealed off: no network, no token, no secrets, nothing to write to.
+  fight:
+    needs: collect
+    if: needs.collect.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: entries
+          path: in
+      - run: docker pull -q node:24-slim
+      - name: Fight
+        run: |
+          mkdir -p out
+          timeout --kill-after=30s 50m docker run --rm --network none --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --user 65534:65534 --pids-limit 400 --memory 10g --memory-swap 10g \
+            -v "$PWD":/app:ro -w /app node:24-slim node nightly/fight.mjs > out/night.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: night
+          path: out
+          retention-days: 3
+
+  # Checks the result as plain data, saves it and updates the page. Never runs a tank.
+  publish:
+    needs: fight
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: entries
+          path: in
+      - uses: actions/download-artifact@v8
+        with:
+          name: night
+          path: out
+      - run: node nightly/publish.mjs
+      - name: Save the night
+        run: |
+          git config user.name "$OWNER"
+          git config user.email "$OWNER_ID+$OWNER@users.noreply.github.com"
+          git add -A site/data state
+          git diff --cached --quiet || git commit -m "Battle of $(date -u -d '15 hours ago' +'%d %b %Y')"
+          git pull --rebase --autostash
+          git push
+        env:
+          OWNER: ${{ github.repository_owner }}
+          OWNER_ID: ${{ github.repository_owner_id }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      # GitHub switches off schedules in quiet repos after 60 days. Saving every night prevents that, and this does it twice over.
+      - name: Keep the schedule alive
+        if: always()
+        continue-on-error: true
+        run: gh workflow enable nightly.yml || true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

@@ -1,0 +1,1 @@
+# GitHub names that may not enter, one per line.

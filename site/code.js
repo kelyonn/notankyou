@@ -1,0 +1,7 @@
+import { cleanArt } from './art.js';
+import { fairBuild } from './engine.js';
+// a whole tank as one line of text, to send to a friend
+const flow = async (s, bytes, cap) => { const r = new Blob([bytes]).stream().pipeThrough(s).getReader(), out = []; let n = 0; for (;;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > cap) { r.cancel(); throw new Error('too big'); } out.push(value); } return new Uint8Array(await new Blob(out).arrayBuffer()); };
+export async function pack(me) { const b = await flow(new CompressionStream('deflate-raw'), new TextEncoder().encode(JSON.stringify({ name: me.name, art: me.art, build: me.build, code: me.code })), 4e5); let s = ''; b.forEach(c => (s += String.fromCharCode(c))); return 'TANK1.' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+export const niceName = s => String(s || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 16) || 'Yours';
+export async function unpack(t) { const m = /TANK1\.([\w-]+)/.exec(t); if (!m || m[1].length > 6e4) throw new Error('no tank in there'); const b = Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), o = JSON.parse(new TextDecoder().decode(await flow(new DecompressionStream('deflate-raw'), b, 4e5))); if (typeof o.code !== 'string') throw new Error('no code'); return { name: niceName(o.name), art: cleanArt(o.art), build: fairBuild(o.build), code: o.code.slice(0, 8000) }; }

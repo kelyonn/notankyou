@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>No tank you</title>
+<meta name="claude:search" content="No tank you, a nightly battle between tiny tanks in the snow. Forty tanks fight while the light fades until one is left, with replays of every night and a leaderboard. People draw their own tank, shell and tracks by hand, pick or code how it thinks in JavaScript, and send it in against the others. Similar to Robocode, a battle royale or Battle City with written bots.">
+<meta name="description" content="Every night, forty tanks go into the snow and one comes out. Draw yours, tell it how to think, and send it in.">
+<meta property="og:title" content="No tank you">
+<meta property="og:description" content="Every night, forty tanks go into the snow and one comes out.">
+<meta property="og:image" content="https://kelyonn.github.io/notankyou/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<section id="arena">
+  <div id="sky" role="img" aria-label="Forty small tanks fighting in the snow, seen from above"></div>
+  <header><h1>No tank you</h1><p id="line"></p><a id="cta" href="#make">Make a tank</a></header>
+  <p id="call" aria-live="polite"></p>
+  <div id="bar"><button id="play" aria-label="Pause"></button><div id="track"><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Move through the battle"></div><output id="left"></output></div>
+</section>
+<main>
+<section id="tonight">
+  <h2 id="won"></h2>
+  <form id="find"><label for="who">Were you in it?</label><input id="who" placeholder="Your GitHub name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="39"><button>Find my tank</button><p id="found" role="status"></p></form>
+  <div id="order"></div>
+  <h3>Past nights</h3>
+  <div id="nights"></div>
+</section>
+<section id="board">
+  <h2>The long run</h2>
+  <p>You get a point for every percent of the field you outlast. Only the last 30 nights count.</p>
+  <ol id="ranks"></ol>
+  <button id="more" class="quiet">Show everyone</button>
+</section>
+<section id="make">
+  <h2>Make a tank</h2>
+  <div id="shop">
+    <div id="draw">
+      <div id="tabs" role="tablist" aria-label="Which part"></div>
+      <div id="easel"><canvas id="pad" width="800" height="800" aria-label="Drawing pad"></canvas><span id="front">front</span></div>
+      <div id="tools">
+        <div class="set" role="group" aria-label="Tool"><button data-tool="l">Pen</button><button data-tool="f">Shape</button><button data-tool="e">Rubber</button></div>
+        <div class="set" role="group" aria-label="Size"><button data-size="4" aria-label="Thin"><i style="--s:5px"></i></button><button data-size="9" aria-label="Medium"><i style="--s:10px"></i></button><button data-size="18" aria-label="Thick"><i style="--s:18px"></i></button></div>
+        <button id="mirror" aria-pressed="true">Mirror</button><button id="undo">Undo</button><button id="clear">Clear</button>
+        <div id="inks" role="group" aria-label="Colour"></div>
+      </div>
+      <div id="starters" aria-label="Starting points"></div>
+    </div>
+    <div id="side">
+      <div id="mini" role="img" aria-label="Your tank driving in the snow"></div>
+      <div class="row"><label for="name">Name</label><input id="name" maxlength="16" autocomplete="off" spellcheck="false"></div>
+      <div class="row"><label for="boom">Goes out in</label><select id="boom"></select><label for="lamp">Headlights</label><input id="lamp" type="color"></div>
+      <div id="points"></div>
+    </div>
+  </div>
+  <div id="mind">
+    <h3>How it thinks</h3>
+    <p id="says"></p>
+    <details id="own"><summary>Write the code yourself</summary>
+      <div id="editor"><pre id="ink" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Your tank's code"></textarea></div>
+      <p id="words"><code>driveTo</code> <code>driveFrom</code> <code>driveRound</code> <code>drive('up')</code> <code>fireAt</code> <code>mine</code> <code>wander</code> <code>hide</code> <code>at(x, y)</code> <code>say('hi')</code> <code>glow('#ff0000')</code></p>
+    </details>
+  </div>
+  <div id="send"><a id="enter" target="_blank" rel="noopener">Enter tonight's battle</a><button id="go" class="quiet">Practise</button><label for="crowd">against</label><select id="crowd"><option value="40">39 others</option><option value="100">99 others</option><option value="200">199 others</option></select><button id="copy" class="quiet">Copy my tank</button><button id="paste" class="quiet">Add a friend's</button><p id="note" role="status"></p></div>
+  <div id="friend" hidden><label for="fcode">Paste what your friend copied</label><textarea id="fcode" rows="3" spellcheck="false"></textarea><button id="fadd">Add to the battle</button></div>
+  <p id="pals"></p>
+</section>
+</main>
+<footer id="foot"></footer>
+<script type="module" src="app.js"></script>
+</body></html>
